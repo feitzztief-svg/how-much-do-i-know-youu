@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How Well Do You Know Me? ❤</title>
+    <!-- Canvas Confetti for celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #333;
+            overflow-x: hidden;
+            transition: background 0.6s ease;
+        }
+
+        /* Top Live Scoreboard */
+        #scoreboard {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            padding: 10px 25px;
+            border-radius: 50px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            z-index: 100;
+            gap: 20px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            align-items: center;
+        }
+
+        .score-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .correct-count { color: #10b981; }
+        .wrong-count { color: #ef4444; }
+        .q-progress { color: #6366f1; }
+
+        /* Main Card Container */
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 35px 25px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            text-align: center;
+            transition: transform 0.3s ease, background 0.6s ease;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            color: #e11d48;
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            color: #666;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        /* Password Display Box */
+        .password-display {
+            background: #fdf2f8;
+            border: 2px dashed #f43f5e;
+            border-radius: 14px;
+            height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: 8px;
+            color: #e11d48;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .hint-text {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        /* Custom On-Screen Keyboard */
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .kb-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .key {
+            background: #fff;
+            border: 1px solid #fecdd3;
+            border-bottom: 3px solid #fda4af;
+            border-radius: 8px;
+            padding: 12px 0;
+            flex: 1;
+            max-width: 38px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #be123c;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            touch-action: manipulation;
+        }
+
+        .key:active {
+            transform: translateY(2px);
+            border-bottom: 1px solid #fda4af;
+            background: #ffe4e6;
+        }
+
+        .key-action-key {
+            max-width: 75px;
+            background: #ffe4e6;
+            font-size: 0.85rem;
+        }
+
+        .key-enter-key {
+            max-width: 85px;
+            background: #e11d48;
+            color: white;
+            border-color: #be123c;
+            border-bottom-color: #881337;
+        }
+
+        /* Quiz Buttons */
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .option-btn {
+            background: #fff1f2;
+            border: 2px solid #fecdd3;
+            border-radius: 16px;
+            padding: 18px 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #9f1239;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            touch-action: manipulation;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: #ffe4e6;
+            border-color: #f43f5e;
+            transform: translateY(-2px);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+            opacity: 0.85;
+        }
+
+        /* Reveal Box */
+        .reveal-box {
+            display: none;
+            margin-top: 22px;
+            padding: 18px;
+            border-radius: 16px;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .reveal-match {
+            background: #ecfdf5;
+            border: 2px solid #10b981;
+            color: #065f46;
+        }
+
+        .reveal-mismatch {
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+            color: #991b1b;
+        }
+
+        .next-btn {
+            margin-top: 15px;
+            background: #111827;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            touch-action: manipulation;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Floating Emoji Overlay for Custom Celebrations */
+        #effect-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+
+        .floating-item {
+            position: absolute;
+            font-size: 2.2rem;
+            animation: floatUp 2.5s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0.5) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1.3) rotate(360deg); opacity: 0; }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .shake-anim {
+            animation: shake 0.45s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+
+        /* Final Score Screen */
+        .final-score-circle {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f43f5e, #fb7185);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            font-size: 2rem;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(244, 63, 94, 0.4);
+        }
+
+        .final-score-circle span {
+            font-size: 0.85rem;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="effect-overlay"></div>
+
+    <!-- Live Top Scoreboard -->
+    <div id="scoreboard">
+        <div class="score-badge q-progress">Q: <span id="q-num">1</span>/10</div>
+        <div class="score-badge correct-count">✅ <span id="score-correct">0</span></div>
+        <div class="score-badge wrong-count">❌ <span id="score-wrong">0</span></div>
+    </div>
+
+    <!-- SCREEN 1: PASSWORD LOCK WITH CUSTOM KEYBOARD -->
+    <div class="card" id="lock-screen">
+        <h1>Secret Entry 🔐</h1>
+        <p class="subtitle">Type the secret cheesy password using the keyboard below to unlock the quiz!</p>
+        
+        <div class="password-display" id="pwd-display"></div>
+        <div class="hint-text" id="pwd-msg">Hint: What I love calling you... 😘 (5 letters)</div>
+
+        <!-- Custom Keyboard -->
+        <div class="keyboard" id="custom-keyboard">
+            <div class="kb-row">
+                <button type="button" class="key" data-key="Q">Q</button>
+                <button type="button" class="key" data-key="W">W</button>
+                <button type="button" class="key" data-key="E">E</button>
+                <button type="button" class="key" data-key="R">R</button>
+                <button type="button" class="key" data-key="T">T</button>
+                <button type="button" class="key" data-key="Y">Y</button>
+                <button type="button" class="key" data-key="U">U</button>
+                <button type="button" class="key" data-key="I">I</button>
+                <button type="button" class="key" data-key="O">O</button>
+                <button type="button" class="key" data-key="P">P</button>
+            </div>
+            <div class="kb-row">
+                <button type="button" class="key" data-key="A">A</button>
+                <button type="button" class="key" data-key="S">S</button>
+                <button type="button" class="key" data-key="D">D</button>
+                <button type="button" class="key" data-key="F">F</button>
+                <button type="button" class="key" data-key="G">G</button>
+                <button type="button" class="key" data-key="H">H</button>
+                <button type="button" class="key" data-key="J">J</button>
+                <button type="button" class="key" data-key="K">K</button>
+                <button type="button" class="key" data-key="L">L</button>
+            </div>
+            <div class="kb-row">
+                <button type="button" class="key key-action-key" data-action="backspace">⌫ Del</button>
+                <button type="button" class="key" data-key="Z">Z</button>
+                <button type="button" class="key" data-key="X">X</button>
+                <button type="button" class="key" data-key="C">C</button>
+                <button type="button" class="key" data-key="V">V</button>
+                <button type="button" class="key" data-key="B">B</button>
+                <button type="button" class="key" data-key="N">N</button>
+                <button type="button" class="key" data-key="M">M</button>
+                <button type="button" class="key key-enter-key" data-action="enter">Unlock ❤</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: QUIZ CARD -->
+    <div class="card" id="quiz-screen" style="display: none;">
+        <h1 id="question-title">Question Text</h1>
+        <p class="subtitle" id="question-text">Loading...</p>
+
+        <div class="options-container" id="options-container"></div>
+
+        <!-- Reveal Result Area -->
+        <div class="reveal-box" id="reveal-box">
+            <h3 id="reveal-heading"></h3>
+            <p id="reveal-detail" style="margin-top: 6px; font-size: 0.95rem;"></p>
+            <button type="button" class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question ➡️</button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: FINAL RESULT -->
+    <div class="card" id="result-screen" style="display: none;">
+        <h1>How Well Do You Know Me? ❤</h1>
+        <div class="final-score-circle">
+            <div id="final-score-text">10/10</div>
+            <span>SCORE</span>
+        </div>
+        <h2 id="result-rank" style="color: #e11d48; margin-bottom: 10px;"></h2>
+        <p id="result-message" style="color: #555; font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px;"></p>
+        <button type="button" class="next-btn" onclick="location.reload()">Play Again 🔄</button>
+    </div>
+
+    <script>
+        // ================= CONFIGURATION =================
+        const SECRET_PASSWORD = "CUTIE";
+        let currentInput = "";
+
+        // Your Pre-selected Answers & Unique Themes/Celebrations
+        const quizData = [
+            {
+                q: "1. Morning person or Night owl?",
+                options: ["Morning Person ☀️", "Night Owl 🦉"],
+                myAnswer: "Night Owl 🦉",
+                matchTitle: "🦉 Night Owl Soulmates!",
+                matchMsg: "Bilkul sahi! Late night talks aur raat ka sukoon hi best hai.",
+                missTitle: "😴 Neend Pyari Hai Tumhe!",
+                missMsg: "Maine toh Night Owl select kiya tha! Raat ko jaagne ka maza hi alag hai.",
+                celebrationType: "stars",
+                matchBg: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
+                missBg: "linear-gradient(135deg, #475569 0%, #64748b 100%)"
+            },
+            {
+                q: "2. Mountains or Beach?",
+                options: ["Mountains 🏔️", "Beach 🏖️"],
+                myAnswer: "Mountains 🏔️",
+                matchTitle: "🏔️ Pahadon Ki Rani/Raja!",
+                matchMsg: "Yay! Thandi hawa, pahad aur tum—perfect combo!",
+                missTitle: "🌊 Beach Pe Akeli Jaogi Kya?",
+                missMsg: "Maine toh Mountains select kiya tha! Pahadon ki baat hi kuch aur hai.",
+                celebrationType: "snow",
+                matchBg: "linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)",
+                missBg: "linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)"
+            },
+            {
+                q: "3. Coffee or Tea?",
+                options: ["Coffee ☕", "Tea 🍵"],
+                myAnswer: "Tea 🍵",
+                matchTitle: "🍵 Ek Cup Chai Ho Jaye!",
+                matchMsg: "Chai is emotion! Tumne bilkul pata hai meri pasand.",
+                missTitle: "☕ Coffee? Dhokha!",
+                missMsg: "Chai lover ko coffee bol diya! Maine Tea select kiya tha.",
+                celebrationType: "hearts",
+                matchBg: "linear-gradient(135deg, #d97706 0%, #f59e0b 100%)",
+                missBg: "linear-gradient(135deg, #78350f 0%, #92400e 100%)"
+            },
+            {
+                q: "4. Movie night at home or Outdoor adventure?",
+                options: ["Movie Night 🎬", "Outdoor Adventure 🏕️"],
+                myAnswer: "Movie Night 🎬",
+                matchTitle: "🎬 Cozy Movie Date Locked!",
+                matchMsg: "Blanket, snacks aur ek acchi movie—perfect date night!",
+                missTitle: "🏕️ Itni Mehnat Kaun Karega?",
+                missMsg: "Maine Movie Night select kiya tha! Ghar pe cozy rehna zyada pasand hai.",
+                celebrationType: "confetti",
+                matchBg: "linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)",
+                missBg: "linear-gradient(135deg, #059669 0%, #10b981 100%)"
+            },
+            {
+                q: "5. Sweet or Spicy food?",
+                options: ["Sweet 🍰", "Spicy 🌶️"],
+                myAnswer: "Spicy 🌶️",
+                matchTitle: "🌶️ Teekha & Perfect Match!",
+                matchMsg: "Zindagi aur khana dono thoda spicy hi accha lagta hai!",
+                missTitle: "🍰 Meetha Kam Pasand Hai!",
+                missMsg: "Sweet toh sirf tum ho, khana mujhe Spicy pasand hai!",
+                celebrationType: "fire",
+                matchBg: "linear-gradient(135deg, #dc2626 0%, #f87171 100%)",
+                missBg: "linear-gradient(135deg, #ec4899 0%, #f472b6 100%)"
+            },
+            {
+                q: "6. Big party or Small hangout?",
+                options: ["Big Party 🎉", "Small Hangout 🛋️"],
+                myAnswer: "Small Hangout 🛋️",
+                matchTitle: "🛋️ Quality Time Over Crowd!",
+                matchMsg: "Bheed se door, sirf close logon ke saath chill karna best hai.",
+                missTitle: "🎉 Party Animal Nikli Tum Toh!",
+                missMsg: "Maine Small Hangout select kiya tha! Shor-sharaba kam pasand hai.",
+                celebrationType: "sparkles",
+                matchBg: "linear-gradient(135deg, #0d9488 0%, #2dd4bf 100%)",
+                missBg: "linear-gradient(135deg, #db2777 0%, #f43f5e 100%)"
+            },
+            {
+                q: "7. Texting all day or One long late-night call?",
+                options: ["Texting 💬", "Late-Night Call 📞"],
+                myAnswer: "Late-Night Call 📞",
+                matchTitle: "📞 Tumhari Awaaz Hi Kaafi Hai!",
+                matchMsg: "Typing se mann nahi bharta, call par baat karne ka sukoon hi alag hai.",
+                missTitle: "💬 Typing Karte Karte Thak Jaunga!",
+                missMsg: "Maine Late-Night Call select kiya tha! Awaaz sunna zyada pasand hai.",
+                celebrationType: "music",
+                matchBg: "linear-gradient(135deg, #4f46e5 0%, #818cf8 100%)",
+                missBg: "linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%)"
+            },
+            {
+                q: "8. Rainy weather or Sunny winter afternoon?",
+                options: ["Rainy Weather 🌧️", "Sunny Winter Afternoon ☀️"],
+                myAnswer: "Sunny Winter Afternoon ☀️",
+                matchTitle: "☀️ Sardi Ki Dhoop Aur Hum!",
+                matchMsg: "Kya baat hai! Winter ki meethi dhoop sabse best hoti hai.",
+                missTitle: "🌧️ Baarish Me Bheeg Gayi!",
+                missMsg: "Maine Sunny Winter Afternoon select kiya tha! Dhoop zyada pasand hai.",
+                celebrationType: "sunshine",
+                matchBg: "linear-gradient(135deg, #eab308 0%, #fde047 100%)",
+                missBg: "linear-gradient(135deg, #334155 0%, #475569 100%)"
+            },
+            {
+                q: "9. Street food or Fancy dinner date?",
+                options: ["Street Food 🌮", "Fancy Dinner 🍽️"],
+                myAnswer: "Street Food 🌮",
+                matchTitle: "🌮 Golgappe & Momos Date Fixed!",
+                matchMsg: "5-star se zyada maza street food aur tumhare saath ghumne me hai!",
+                missTitle: "🍽️ Bill Bahut Zyada Aa Jayega!",
+                missMsg: "Maine Street Food select kiya tha! Desi street food ka swag hi alag hai.",
+                celebrationType: "party",
+                matchBg: "linear-gradient(135deg, #ea580c 0%, #fb923c 100%)",
+                missBg: "linear-gradient(135deg, #6b21a8 0%, #9333ea 100%)"
+            },
+            {
+                q: "10. Fast replies or Long thoughtful replies?",
+                options: ["Fast Replies ⚡", "Long Thoughtful Replies 💌"],
+                myAnswer: "Fast Replies ⚡",
+                matchTitle: "⚡ Instant Connection!",
+                matchMsg: "Intezaar nahi hota mujhse! Fast replies hi best lagte hain.",
+                missTitle: "💌 Itna Intezaar Kaun Karega?",
+                missMsg: "Maine Fast Replies select kiya tha! Jaldi reply aaye toh maza aata hai.",
+                celebrationType: "hearts",
+                matchBg: "linear-gradient(135deg, #e11d48 0%, #fb7185 100%)",
+                missBg: "linear-gradient(135deg, #64748b 0%, #94a3b8 100%)"
+            }
+        ];
+
+        let currentQIndex = 0;
+        let correctScore = 0;
+        let wrongScore = 0;
+
+        // ================= KEYBOARD LOGIC (MOBILE & DESKTOP FIX) =================
+        function updateDisplay() {
+            document.getElementById("pwd-display").textContent = currentInput;
+        }
+
+        function typeKey(letter) {
+      
